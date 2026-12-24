@@ -1,6 +1,7 @@
 use gha_dashboard::application::use_cases::stream_github_actions_runs::StreamGitHubActionsRunsInteractor;
 use gha_dashboard::infrastructures::adapters::primary::web::{AppState, create_router};
 use gha_dashboard::infrastructures::adapters::secondary::external_apis::github::GitHubApiAdapter;
+use gha_dashboard::infrastructures::telemetry;
 use std::env;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -22,6 +23,11 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     info!("Application starting");
+
+    let tracer_provider = telemetry::init();
+    if let Some(provider) = &tracer_provider {
+        telemetry::flush_on_signal(provider.clone())?;
+    }
 
     // GitHub Token の読み込み
     let github_token = env::var("GITHUB_TOKEN")
@@ -45,7 +51,12 @@ async fn main() -> anyhow::Result<()> {
     info!("Listening on {}", addr);
 
     let listener = tokio::net::TcpListener::bind(addr).await?; // Added
-    axum::serve(listener, app.into_make_service()).await?; // Modified
+    let served = axum::serve(listener, app.into_make_service()).await; // Modified
 
+    if let Some(provider) = tracer_provider {
+        telemetry::shutdown(provider).await;
+    }
+
+    served?;
     Ok(())
 }

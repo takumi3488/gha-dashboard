@@ -3,6 +3,7 @@ use crate::application::use_cases::stream_github_actions_runs::{
     StreamGitHubActionsRunsUseCaseInput,
 };
 use crate::infrastructures::adapters::secondary::external_apis::github::GitHubApiAdapter;
+use crate::infrastructures::telemetry;
 use axum::extract::ws::Utf8Bytes;
 use axum::{
     Router,
@@ -11,6 +12,7 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
     },
     http::StatusCode,
+    middleware,
     response::{
         IntoResponse,
         sse::{Event, Sse},
@@ -153,4 +155,5 @@ pub fn create_router(app_state: Arc<AppState>) -> Router {
         .route("/health", get(health_check))
         .with_state(app_state)
         .layer(TraceLayer::new_for_http())
+        .layer(middleware::from_fn(telemetry::http_span))
 }
