@@ -71,7 +71,14 @@ src/
 The following environment variables are required to run the project.
 
 - `GITHUB_TOKEN`: Personal access token for accessing the GitHub API.
-- `OTEL_EXPORTER_OTLP_ENDPOINT`: Endpoint for the OpenTelemetry Exporter.
+
+### Tracing (optional)
+
+One OpenTelemetry span per HTTP request (method, route template and status code only) is exported over OTLP/gRPC. The span ends when the response head is sent, so SSE and WebSocket stream time is not included.
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT`: OTLP/gRPC endpoint such as `http://host:4317` (TLS is not supported). Tracing is disabled when unset.
+- `OTEL_EXPORTER_OTLP_HEADERS`: Headers sent to the endpoint, e.g. for authentication.
+- `OTEL_SERVICE_NAME`: Service name attached to the spans.
 
 ### Build Method
 
